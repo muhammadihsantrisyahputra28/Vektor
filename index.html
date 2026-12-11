@@ -1,0 +1,830 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Arsitek Vektor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Game pixel art tentang arsitek yang merancang gedung sambil belajar matematika vektor. Pemain membaca materi, menjawab soal pilihan ganda A sampai E di 5 tahap, mengisi refleksi, lalu gedung dibangun teknisi sipil. Nilai 75 ke atas membuat gedung berdiri kokoh, di bawah 75 gedung runtuh dan mandor marah.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Press+Start+2P&display=swap">
+<style>
+/* Layout concept: a blueprint sheet. One column, pixel construction site on top, game panels underneath. */
+:root{
+  color-scheme:dark;
+  --bg:#0c2140; --panel:#153966; --panel2:#1d4a82; --edge:#061428;
+  --ink:#eaf6ff; --muted:#9cc0e6; --acc:#ff922b; --acc-d:#c9690f; --acc-l:#ffc078;
+  --cyan:#74c0fc; --good:#5be37d; --bad:#ff6b6b;
+  --font-d:'Press Start 2P',ui-monospace,Menlo,monospace;
+  --font-b:'Pixelify Sans',ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{background-color:var(--bg);
+  background-image:linear-gradient(rgba(116,192,252,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(116,192,252,.07) 1px,transparent 1px);
+  background-size:16px 16px;
+  color:var(--ink);font-family:var(--font-b);font-size:17px;line-height:1.5;
+  padding-block:12px 40px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px))}
+#app{max-width:680px;margin:0 auto}
+h1,h2,h3{font-family:var(--font-d);font-weight:400;line-height:1.5;margin:0 0 12px;text-wrap:balance}
+h1{font-size:24px;color:var(--acc);text-align:center;text-shadow:3px 3px 0 #000}
+h2{font-size:14px;color:var(--acc)}
+h3{font-size:12px;color:var(--cyan)}
+p{margin:0 0 12px}
+ul,ol{margin:0 0 12px;padding-left:22px}
+li{margin-bottom:4px}
+sup,sub{font-size:.7em;line-height:0}
+button{font-family:inherit}
+.panel{background:var(--panel);padding:16px;margin:4px 4px 16px;
+  box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge),inset 0 0 0 2px #2a5a96}
+.px{box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge)}
+.frame{margin:4px;background:#000;box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge),0 0 0 8px #2a5a96}
+.frame canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
+.screen{animation:pop .25s steps(4)}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes blink{50%{opacity:0}}
+@keyframes pulse{50%{transform:translateY(-3px)}}
+
+/* vectors */
+.vec{position:relative;display:inline-block;padding-top:.3em;line-height:1;font-weight:600}
+.vec::before{content:"";position:absolute;left:0;right:0;top:.1em;border-top:2px solid currentColor}
+.vec::after{content:"";position:absolute;right:0;top:.01em;width:.3em;height:.3em;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg) scale(.75)}
+.cv{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;border-left:2px solid currentColor;border-right:2px solid currentColor;padding:0 6px;margin:2px 3px;line-height:1.2}
+.cv i{font-style:normal;display:block}
+
+/* top bar */
+#bar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:4px 4px 16px}
+#stepper{display:flex;gap:6px;order:3;flex-basis:100%}
+#stepper span{flex:1;text-align:center;font-family:var(--font-d);font-size:8px;padding:9px 2px;background:var(--panel);color:var(--muted);
+  box-shadow:0 -2px 0 var(--edge),0 2px 0 var(--edge),-2px 0 0 var(--edge),2px 0 0 var(--edge)}
+#stepper span.on{background:var(--acc);color:#2a1500}
+#stepper span.done{color:var(--good)}
+
+/* buttons */
+.btn{font-family:var(--font-d);font-size:11px;line-height:1.5;color:#2a1500;background:var(--acc);border:0;padding:12px 14px;margin:3px;cursor:pointer;
+  box-shadow:0 -3px 0 0 var(--edge),0 3px 0 0 var(--edge),-3px 0 0 0 var(--edge),3px 0 0 0 var(--edge),inset -3px -3px 0 0 var(--acc-d),inset 3px 3px 0 0 var(--acc-l)}
+.btn.alt{background:var(--panel2);color:var(--ink);
+  box-shadow:0 -3px 0 0 var(--edge),0 3px 0 0 var(--edge),-3px 0 0 0 var(--edge),3px 0 0 0 var(--edge),inset -3px -3px 0 0 #123156,inset 3px 3px 0 0 #3a74b8}
+.btn.sm{font-size:9px;padding:9px 10px}
+.btn:active:not(:disabled){transform:translateY(2px)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn:focus-visible,.opt:focus-visible,.dlg:focus-visible,.seg button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+
+/* title */
+.tagline{text-align:center;color:var(--muted);margin:16px 0}
+.field{display:flex;flex-direction:column;gap:6px;max-width:320px;margin:0 auto 8px}
+.field label{font-family:var(--font-d);font-size:9px;color:var(--muted)}
+input[type=text]{background:#0a1d38;color:var(--ink);border:2px solid #2a5a96;font:inherit;padding:10px;width:100%}
+textarea{width:100%;min-height:84px;background:#0a1d38;color:var(--ink);border:2px solid #2a5a96;font:inherit;padding:10px;resize:vertical}
+
+/* dialog */
+.dlg{background:var(--panel);padding:16px 16px 28px;margin:18px 4px 8px;min-height:140px;position:relative;cursor:pointer;
+  box-shadow:0 -4px 0 0 var(--edge),0 4px 0 0 var(--edge),-4px 0 0 0 var(--edge),4px 0 0 0 var(--edge),inset 0 0 0 2px #2a5a96}
+.dlg .who{font-family:var(--font-d);font-size:10px;color:var(--acc);margin-bottom:10px}
+.dlg.done::after{content:"";position:absolute;right:16px;bottom:12px;border:7px solid transparent;border-top-color:var(--acc);border-bottom:0;animation:blink 1s steps(2) infinite}
+
+/* goals */
+.goals{list-style:none;padding:0;margin:0 0 12px}
+.goals li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:start;margin-bottom:10px}
+.goals b{font-family:var(--font-d);font-size:11px;background:var(--panel2);height:32px;display:grid;place-items:center;color:var(--acc)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.flow span{font-family:var(--font-d);font-size:8px;background:var(--panel2);padding:8px 8px}
+
+/* map */
+.maphead{margin:16px 4px 0}
+.sc{font-family:var(--font-d);font-size:10px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sc b{color:var(--ink);font-weight:400}
+.sbar{position:relative;height:14px;background:#0a1d38;margin:12px 0 4px;box-shadow:0 -2px 0 var(--edge),0 2px 0 var(--edge),-2px 0 0 var(--edge),2px 0 0 var(--edge)}
+.sbar i{display:block;height:100%;background:var(--good)}
+.sbar i.low{background:var(--bad)}
+.sbar b{position:absolute;top:-5px;bottom:-5px;left:75%;width:3px;background:var(--acc)}
+.sbar em{position:absolute;top:-22px;left:75%;transform:translateX(-50%);font-family:var(--font-d);font-size:8px;font-style:normal;color:var(--acc)}
+.stage{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel);padding:12px;margin:14px 4px}
+.stage .num{font-family:var(--font-d);font-size:16px;background:var(--panel2);height:44px;display:grid;place-items:center}
+.stage.next .num{background:var(--acc);color:#2a1500;animation:pulse 1s steps(2) infinite}
+.stage.done .num{background:#1d5a3a;color:var(--good)}
+.stage.locked{opacity:.55}
+.fn{font-family:var(--font-d);font-size:10px;line-height:1.6}
+.fe{color:var(--muted);font-size:15px}
+.acts{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.acts.lk{color:var(--muted);font-size:15px}
+.slotbar{display:flex;gap:4px}
+.slotbar i{width:22px;height:14px;background:#294a78;display:block}
+.slotbar i.g{background:var(--good)}
+.slotbar i.w{background:var(--bad)}
+
+/* materi */
+.goalbox{background:#0f3a5c;border:2px solid #2b7aa8;padding:10px 12px;margin-bottom:14px;font-size:16px}
+.goalbox b{font-family:var(--font-d);font-size:9px;color:var(--cyan);display:block;margin-bottom:4px}
+.rule{background:#0a1d38;padding:12px;margin:12px 0;font-size:18px;overflow-wrap:anywhere;outline:2px dashed #3a74b8;outline-offset:-2px}
+.ex{background:#102f57;padding:12px;margin:12px 0;border:2px solid #2a5a96;overflow-wrap:anywhere}
+.tip{background:#0f3a5c;padding:12px;margin:12px 0;border:2px solid #2b7aa8}
+.warn{color:#ffc9c9}
+.tblwrap{overflow-x:auto;margin:12px 0}
+.tbl{border-collapse:collapse;width:100%}
+.tbl th,.tbl td{border:2px solid #2a5a96;padding:6px 8px;text-align:center}
+.tbl td:first-child{text-align:left}
+.tbl th{background:var(--panel2);font-family:var(--font-d);font-size:9px;font-weight:400}
+.dots{display:flex;gap:6px;justify-content:center;margin:10px 0 0}
+.dots i{width:12px;height:12px;background:#2a5a96;display:block}
+.dots i.on{background:var(--acc)}
+
+/* quiz */
+.hud{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:0 4px 14px;flex-wrap:wrap}
+.hud .lab{font-family:var(--font-d);font-size:8px;color:var(--muted);margin-bottom:6px}
+.pts{font-family:var(--font-d);font-size:16px;color:var(--acc)}
+.q{font-size:19px;margin:0 0 14px;overflow-wrap:anywhere}
+.qn{font-family:var(--font-d);font-size:9px;color:var(--muted);margin-bottom:8px}
+.opt{display:flex;gap:12px;align-items:center;width:calc(100% - 6px);margin:0 3px 10px;text-align:left;color:var(--ink);font-size:17px;line-height:1.4;background:var(--panel2);border:0;padding:10px 12px;cursor:pointer;
+  box-shadow:0 -3px 0 0 var(--edge),0 3px 0 0 var(--edge),-3px 0 0 0 var(--edge),3px 0 0 0 var(--edge),inset -3px -3px 0 0 #123156,inset 3px 3px 0 0 #3a74b8}
+.opt:hover:not(:disabled){background:#2a5f9f}
+.opt:disabled{cursor:default}
+.opt .ltr{flex:none;width:32px;height:32px;display:grid;place-items:center;background:var(--acc);color:#2a1500;font-family:var(--font-d);font-size:12px}
+.opt .otx{min-width:0;overflow-wrap:anywhere}
+.opt.ok{background:#1d5a3a}
+.opt.no{background:#7a2a38}
+.opt.dim{opacity:.5}
+.fb{margin-top:6px;padding:12px;background:#0a1d38;overflow-wrap:anywhere}
+.fb b.t{font-family:var(--font-d);font-size:10px;display:block;margin-bottom:6px}
+.fb b.ok{color:var(--good)}
+.fb b.no{color:var(--bad)}
+.result{text-align:center}
+.big{font-family:var(--font-d);font-size:22px;color:var(--acc);margin:8px 0 14px}
+
+/* refleksi */
+.rrow{padding:12px 0;border-bottom:2px dashed #2a5a96}
+.rrow:last-child{border-bottom:0}
+.rt .rg{color:var(--muted);font-size:15px;margin:4px 0 6px}
+.rt b{font-family:var(--font-d);font-size:10px;color:var(--acc)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.seg button{font-family:var(--font-d);font-size:8px;line-height:1.5;padding:9px 8px;color:var(--ink);background:var(--panel2);border:0;cursor:pointer;
+  box-shadow:0 -2px 0 var(--edge),0 2px 0 var(--edge),-2px 0 0 var(--edge),2px 0 0 var(--edge)}
+.seg button[aria-pressed=true]{background:var(--acc);color:#2a1500}
+.rq{margin-bottom:14px}
+.rq label{display:block;margin-bottom:6px}
+.saran{background:#4a1f2e;padding:10px 12px;margin:12px 0;border:2px solid #8a3a50}
+
+/* ending */
+.etitle{text-align:center}
+.etitle small{display:block;font-family:var(--font-d);font-size:9px;color:var(--muted);margin-bottom:8px}
+.sumtbl{width:100%;border-collapse:collapse;margin:10px 0}
+.sumtbl td{padding:6px 4px;border-bottom:2px dashed #2a5a96}
+.sumtbl td:last-child{text-align:right}
+.verdict{font-family:var(--font-d);font-size:12px;text-align:center;padding:12px;margin:10px 0}
+.verdict.win{background:#1d5a3a;color:#d3ffe1}
+.verdict.lose{background:#7a2a38;color:#ffe1e5}
+@media (min-width:560px){h1{font-size:30px}}
+@media (prefers-reduced-motion:reduce){.screen,.stage.next .num,.dlg.done::after{animation:none}}
+</style>
+
+<div id="app">
+  <header id="bar">
+    <button id="bBack" class="btn alt sm" hidden>&lt; DENAH</button>
+    <button id="bSfx" class="btn alt sm" aria-pressed="true">SFX ON</button>
+    <div id="stepper" hidden><span>TUJUAN</span><span>MATERI</span><span>LATIHAN</span><span>REFLEKSI</span></div>
+  </header>
+
+  <main>
+  <section id="s-title" class="screen">
+    <div class="frame"><canvas id="cTitle" width="192" height="108" aria-label="Lahan kosong tempat gedung akan dibangun"></canvas></div>
+    <h1 style="margin-top:28px">ARSITEK<br>VEKTOR</h1>
+    <p class="tagline">Rancang gedung dengan vektor. Satu hitungan meleset, satu blok bisa retak.</p>
+    <div class="field"><label for="nama">NAMA ARSITEK</label><input id="nama" type="text" maxlength="14" value="Aksa" autocomplete="off"></div>
+    <div class="row"><button id="bStart" class="btn">MULAI PROYEK</button></div>
+  </section>
+
+  <section id="s-prolog" class="screen" hidden>
+    <div class="frame"><canvas id="cProlog" width="192" height="108" aria-label="Arsitek bertemu mandor dan teknisi sipil di lahan proyek"></canvas></div>
+    <div id="dlg" class="dlg" role="button" tabindex="0" aria-label="Lanjutkan dialog"><div class="who" id="dWho"></div><div id="dText"></div></div>
+  </section>
+
+  <section id="s-tujuan" class="screen" hidden>
+    <h2>TUJUAN PEMBELAJARAN</h2>
+    <div class="panel">
+      <p>Setelah menyelesaikan proyek ini, kamu mampu:</p>
+      <ul class="goals" id="goalList"></ul>
+      <div class="flow"><span>1 TUJUAN</span><span>2 MATERI</span><span>3 LATIHAN</span><span>4 REFLEKSI</span></div>
+      <p><b>Cara bermain.</b> Tiap tahap desain punya gulungan materi dan 4 soal pilihan ganda A sampai E. Jawaban benar memasang blok kuat. Jawaban salah memasang blok retak. Nilai = jumlah jawaban benar x 5 (maksimal 100).</p>
+      <p><b>Syarat lulus: nilai 75 atau lebih.</b> Tahap boleh diulang, dan nilai terbaik yang dipakai.</p>
+      <div class="row"><button id="bToMap" class="btn">BUKA DENAH PROYEK</button></div>
+    </div>
+  </section>
+
+  <section id="s-map" class="screen" hidden>
+    <div class="frame"><canvas id="cMap" width="192" height="108" aria-label="Gedung yang sedang dirancang, blok hijau kuat dan blok merah retak"></canvas></div>
+    <div class="maphead">
+      <div class="sc"><span>NILAI SEMENTARA <b id="mapScore"></b></span><span>TARGET 75</span></div>
+      <div class="sbar" id="sbar"><i id="sbarFill"></i><b></b></div>
+    </div>
+    <div id="stages"></div>
+    <div class="row"><button id="bGoals" class="btn alt sm">TUJUAN</button><button id="bToRef" class="btn" disabled>SERAHKAN GAMBAR KERJA</button></div>
+    <p id="mapHint" style="text-align:center;color:var(--muted);font-size:15px;margin:10px 0 0">Selesaikan kelima tahap untuk menyerahkan gambar kerja.</p>
+  </section>
+
+  <section id="s-materi" class="screen" hidden>
+    <h2 id="mTitle"></h2>
+    <div class="goalbox"><b>TUJUAN TAHAP INI</b><span id="mGoal"></span></div>
+    <div class="panel">
+      <h3 id="pTitle"></h3>
+      <div id="pBody"></div>
+      <div class="dots" id="pDots"></div>
+    </div>
+    <div class="row"><button id="mPrev" class="btn alt">&lt; KEMBALI</button><button id="mNext" class="btn">LANJUT &gt;</button></div>
+  </section>
+
+  <section id="s-quiz" class="screen" hidden>
+    <div class="hud">
+      <div><div class="lab" id="qStage"></div><div id="slotBar" class="slotbar" aria-label="Blok tahap ini"></div></div>
+      <div style="text-align:right"><div class="lab">POIN</div><div class="pts" id="qPts">0</div></div>
+    </div>
+    <div class="frame"><canvas id="cQuiz" width="192" height="108" aria-label="Arsitek di meja gambar dan crane memasang blok"></canvas></div>
+    <div class="panel" id="qPanel" style="margin-top:22px">
+      <div class="qn" id="qNum"></div>
+      <p class="q" id="qText"></p>
+      <div id="qOpts"></div>
+      <div class="fb" id="fb" hidden></div>
+      <div class="row"><button id="bNext" class="btn" hidden>LANJUT</button></div>
+    </div>
+    <div class="panel result" id="rPanel" hidden></div>
+  </section>
+
+  <section id="s-refleksi" class="screen" hidden>
+    <h2>REFLEKSI</h2>
+    <div class="panel">
+      <p>Gambar kerja siap diserahkan. Sebelum itu, nilai dirimu dulu. Pilih tingkat pemahamanmu untuk tiap tujuan.</p>
+      <div id="rfRows"></div>
+      <div id="rfSaran"></div>
+    </div>
+    <div class="panel">
+      <div class="rq"><label for="rf1">Bagian vektor mana yang paling sulit bagimu, dan mengapa?</label><textarea id="rf1"></textarea></div>
+      <div class="rq"><label for="rf2">Cara apa yang paling membantumu menjawab soal? Contoh: menggambar ruas garis, menulis komponen, mencoret pilihan.</label><textarea id="rf2"></textarea></div>
+      <div class="rq"><label for="rf3">Apa rencanamu untuk memperdalam vektor setelah ini?</label><textarea id="rf3"></textarea></div>
+      <textarea id="copyOut" readonly hidden aria-label="Ringkasan refleksi"></textarea>
+      <div class="row"><button id="bCopy" class="btn alt">SALIN RINGKASAN</button><button id="bSubmit" class="btn" disabled>SERAHKAN KE TEKNISI</button></div>
+      <p id="rfHint" style="text-align:center;color:var(--muted);font-size:15px;margin:10px 0 0">Pilih tingkat pemahaman untuk semua tahap agar gambar kerja bisa diserahkan.</p>
+    </div>
+  </section>
+
+  <section id="s-ending" class="screen" hidden>
+    <div class="frame"><canvas id="cEnd" width="192" height="108" aria-label="Gedung dibangun oleh teknisi sipil"></canvas></div>
+    <div id="eDlg" class="dlg" role="button" tabindex="0" aria-label="Lanjutkan dialog"><div class="who" id="eWho"></div><div id="eText"></div></div>
+    <div class="panel" id="ePanel" hidden></div>
+  </section>
+  </main>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,e){return (e||document).querySelector(s)};
+var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var sleep=function(ms){return new Promise(function(r){setTimeout(r,RM?Math.min(ms,12):ms)})};
+var NS=5,NK=4,PASS=75,PTS=5;
+
+/* ---------- text helpers ---------- */
+function fmt(s){
+  return String(s)
+    .replace(/\{([^{}]+)\}/g,'<span class="vec">$1</span>')
+    .replace(/\[([^\[\]|]+(?:\|[^\[\]|]+)+)\]/g,function(m,g){return '<span class="cv">'+g.split('|').map(function(x){return '<i>'+x+'</i>'}).join('')+'</span>'})
+    .replace(/\^\(([^)]+)\)/g,'<sup>$1</sup>')
+    .replace(/\^(-?[0-9]+|[a-z])/g,'<sup>$1</sup>')
+    .replace(/_\(([^)]+)\)/g,'<sub>$1</sub>')
+    .replace(/_([0-9]+|[a-z])/g,'<sub>$1</sub>');
+}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+
+/* ---------- sound ---------- */
+var AC=null,sfx=true;
+function beep(f,d,type,v,slide){
+  if(!sfx)return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    var o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;d=d||.08;
+    o.type=type||'square';o.frequency.setValueAtTime(f,n);
+    if(slide)o.frequency.linearRampToValueAtTime(Math.max(40,f+slide),n+d);
+    g.gain.setValueAtTime(v||.035,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);
+    o.connect(g);g.connect(AC.destination);o.start();o.stop(n+d);
+  }catch(e){}
+}
+
+/* ---------- sprites ---------- */
+function mk(p,r){return{p:p,r:r.map(function(s){return s.padEnd(12,'.').slice(0,12)})}}
+var MP={h:'#fd7e14',s:'#d9a07a',k:'#1a1630',m:'#3b2a1a',g:'#868e96',v:'#ffd43b',y:'#f8f9fa',p:'#1c3d8f',o:'#3b2a1a',w:'#ffffff'};
+var MPA={};for(var kk in MP)MPA[kk]=MP[kk];MPA.s='#ff6b6b';
+var TP={h:'#fcc419',b:'#5c3b1e',s:'#f4c9a1',k:'#1a1630',m:'#d6336c',t:'#2f9e44',p:'#495057',o:'#3b2a1a',d:'#dee2e6',c:'#66d9e8'};
+var SPR={
+arch:mk({h:'#f8f9fa',s:'#f4c9a1',k:'#1a1630',g:'#66d9e8',t:'#4c6ef5',p:'#343a40',o:'#5c3b1e',r:'#f1e4b3',n:'#1c7ed6'},[
+"...hhhhhh...","..hhhhhhhh..",".hhhhhhhhhh.","..ssssssss..","..sgkssgks..","..ssssssss..","...ssssss...","..tttttttt..",
+".tttttttttsr",".ttttttttt.r",".ttttttttt.n","..pppppppp.n","..ppp..ppp..","..ooo..ooo.."]),
+mandorH:mk(MP,[
+"...hhhhhh...","..hhhhhhhh..",".hhhhhhhhhh.","..ssssssss..","..skssssks..","..ssssssss..","..ssmmmmss..","...skkkks...",
+".ggvvvvvvgg.",".ggvyyyyvgg.",".ggvvvvvvgg.","..pppppppp..","..ppp..ppp..","..ooo..ooo.."]),
+mandorA:mk(MPA,[
+"...hhhhhh...","..hhhhhhhh..",".hhhhhhhhhh.","..skksskks..","..skssssks..","..ssssssss..","..ssmmmmss..","...skwwks...",
+".ggvvvvvvgg.",".ggvyyyyvgg.",".ggvvvvvvgg.","..pppppppp..","..ppp..ppp..","..ooo..ooo.."]),
+tekH:mk(TP,[
+"...hhhhhh...","..hhhhhhhh..",".bhhhhhhhh..","bbssssssss..","b.skssssks..","b.ssssssss..","...ssmmss...","..tttttttt..",
+".tttttttttsd",".ttttttttt.c",".ttttttttt.d","..pppppppp..","..ppp..ppp..","..ooo..ooo.."]),
+tekS:mk(TP,[
+"...hhhhhh...","..hhhhhhhh..",".bhhhhhhhh..","bbssssssss..","b.skssssks..","b.ssssssss..","...sskkss...","..tttttttt..",
+".tttttttttsd",".ttttttttt.c",".ttttttttt.d","..pppppppp..","..ppp..ppp..","..ooo..ooo.."])
+};
+function spr(c,S,x,y,s,tint){
+  x=Math.round(x);y=Math.round(y);
+  for(var r=0;r<S.r.length;r++){var row=S.r[r];for(var q=0;q<12;q++){var ch=row[q];if(!ch||ch==='.')continue;c.fillStyle=tint||S.p[ch]||'#f0f';c.fillRect(x+q*s,y+r*s,s,s)}}
+}
+function disc(c,cx,cy,r,col){c.fillStyle=col;for(var dy=-r;dy<=r;dy++){var w=Math.floor(Math.sqrt(r*r-dy*dy));c.fillRect(cx-w,cy+dy,w*2+1,1)}}
+
+/* ---------- blocks ---------- */
+var BC=[
+ {b:'#868e96',l:'#adb5bd',d:'#5c636a'},
+ {b:'#c9ad8a',l:'#e3cfae',d:'#8f7a5e'},
+ {b:'#d9480f',l:'#ff922b',d:'#a63a0a'},
+ {b:'#4c6ef5',l:'#91a7ff',d:'#364fc7'},
+ {b:'#c2255c',l:'#f06595',d:'#8f1b44'}
+];
+/* state: 1 kuat, 2 retak, 3 diperbaiki */
+function drawBlock(c,s,x,y,st){
+  var p=BC[s],i;x=Math.round(x);y=Math.round(y);
+  c.fillStyle=p.b;c.fillRect(x,y,16,10);
+  c.fillStyle=p.l;c.fillRect(x,y,16,1);c.fillRect(x,y,1,10);
+  c.fillStyle=p.d;c.fillRect(x,y+9,16,1);c.fillRect(x+15,y,1,10);
+  if(s===0){c.fillRect(x,y+5,16,1);c.fillRect(x+8,y,1,5);c.fillRect(x+4,y+5,1,4);c.fillRect(x+12,y+5,1,4)}
+  else if(s===1){c.fillRect(x+4,y+1,1,8);c.fillRect(x+11,y+1,1,8);c.fillStyle=p.l;c.fillRect(x+5,y+1,1,8);c.fillRect(x+12,y+1,1,8)}
+  else if(s===2){c.fillRect(x+1,y+3,14,1);c.fillRect(x+1,y+6,14,1)}
+  else if(s===3){for(i=0;i<10;i++){c.fillRect(x+2+Math.round(i*11/9),y+i,1,1);c.fillRect(x+13-Math.round(i*11/9),y+i,1,1)}}
+  else{for(var r=0;r<3;r++){for(var q=(r%2)*2;q<16;q+=4)c.fillRect(x+q,y+2+r*3,2,1)}}
+  if(st===2){
+    c.fillStyle='rgba(0,0,0,.3)';c.fillRect(x,y,16,10);
+    c.fillStyle='#16040a';[[7,0],[8,2],[6,4],[9,6],[7,8]].forEach(function(q){c.fillRect(x+q[0],y+q[1],1,2)});
+    c.fillStyle='#ff6b6b';c.fillRect(x+3,y+7,2,1);c.fillRect(x+11,y+2,2,1);
+  }else if(st===3){
+    c.fillStyle='#ffd43b';c.fillRect(x+2,y+4,12,2);c.fillStyle='#212529';c.fillRect(x+4,y+4,1,2);c.fillRect(x+8,y+4,1,2);c.fillRect(x+12,y+4,1,2);
+  }
+}
+var BX=76,GY=92;
+function bx(k){return BX+k*16}
+function by(s){return GY-10*(s+1)}
+
+/* ---------- content ---------- */
+var STAGES=[
+{name:'Pondasi',topic:'Jenis-jenis Vektor',
+ goal:'Menjelaskan pengertian vektor dan membedakan jenis-jenis vektor (nol, satuan, negatif, sama, posisi, kolinear, ortogonal, basis).',
+ recall:'Vektor punya besar dan arah. Vektor negatif berlawanan arah, vektor satuan panjangnya 1, dan vektor kolinear berbentuk {a} = k{b}.',
+ after:'Pondasi sudah dicor. Pak Bram mengangguk pelan dari bawah crane.',
+ pages:[
+ {t:'Apa itu vektor?',h:'<p>Vektor adalah besaran yang punya <b>besar (panjang)</b> dan <b>arah</b>. Contoh: perpindahan, kecepatan, gaya. Besaran yang hanya punya besar disebut skalar, contoh: massa, suhu, waktu.</p><ul><li>Digambar sebagai ruas garis berarah dari <b>titik pangkal</b> ke <b>titik ujung</b>.</li><li>Ditulis {AB} (dari A ke B) atau {a}.</li><li>Panjang vektor ditulis |{AB}| atau |{a}|.</li></ul><div class="tip">Dua vektor dianggap sama jika besar dan arahnya sama, di mana pun letaknya.</div>'},
+ {t:'Jenis-jenis vektor',h:'<div class="tblwrap"><table class="tbl"><tr><th>Jenis</th><th>Ciri</th><th>Contoh</th></tr><tr><td>Vektor nol</td><td>panjang 0, arah tak tentu</td><td>{0} = (0, 0)</td></tr><tr><td>Vektor satuan</td><td>panjang 1</td><td>(3/5, 4/5)</td></tr><tr><td>Vektor negatif</td><td>besar sama, arah berlawanan</td><td>−{a}</td></tr><tr><td>Vektor sama</td><td>besar dan arah sama</td><td>{a} = {b}</td></tr><tr><td>Vektor posisi</td><td>berpangkal di titik asal O</td><td>{OA} = {a}</td></tr><tr><td>Vektor kolinear (sejajar)</td><td>searah atau berlawanan arah</td><td>{a} = k{b}</td></tr><tr><td>Vektor ortogonal</td><td>saling tegak lurus (90°)</td><td>{a} · {b} = 0</td></tr><tr><td>Vektor basis</td><td>vektor satuan pada sumbu</td><td>{i}, {j}, {k}</td></tr></table></div>'},
+ {t:'Vektor di bidang dan ruang',h:'<p>Vektor ditulis dengan komponen. Di bidang (2 dimensi) dan di ruang (3 dimensi):</p><div class="rule">{a} = (a_1, a_2) = a_1{i} + a_2{j}<br>{a} = (a_1, a_2, a_3) = a_1{i} + a_2{j} + a_3{k}</div><p>Vektor basis: {i} = (1, 0, 0), {j} = (0, 1, 0), {k} = (0, 0, 1).</p><div class="ex"><b>Contoh</b> {a} = 3{i} − 4{j} + 2{k} = [3|−4|2]<br>Vektor negatifnya −{a} = [−3|4|−2]</div>'}],
+ q:[
+ {p:'Manakah yang merupakan besaran vektor?',o:['Perpindahan sejauh 5 m ke arah timur','Massa benda 5 kg','Suhu ruangan 30 °C','Waktu tempuh 10 sekon','Volume air 2 liter'],e:'Vektor punya besar dan arah. Perpindahan 5 m ke timur punya keduanya. Massa, suhu, waktu, dan volume hanya punya besar, jadi termasuk skalar.'},
+ {p:'Diketahui {a} = (2, −3). Vektor yang panjangnya sama dengan {a} tetapi arahnya berlawanan adalah ...',o:['(−2, 3)','(2, 3)','(−2, −3)','(3, −2)','(−3, 2)'],e:'Vektor berlawanan arah dengan panjang sama adalah vektor negatif: −{a} = −(2, −3) = (−2, 3).'},
+ {p:'Manakah yang merupakan vektor satuan?',o:['(3/5, 4/5)','(3, 4)','(1, 1)','(1/2, 1/2)','(2/3, 2/3)'],e:'Vektor satuan panjangnya 1. Untuk (3/5, 4/5): √(9/25 + 16/25) = √1 = 1. Pilihan lain panjangnya 5, √2, √2/2, dan 2√2/3.'},
+ {p:'Vektor {a} = (2, 6) dan {b} = (−1, −3) merupakan vektor yang ...',o:['sejajar dan berlawanan arah','sama','saling tegak lurus','sejajar dan searah','berupa vektor nol'],e:'{a} = −2{b}, sebab −2(−1, −3) = (2, 6). Jadi keduanya sejajar (kolinear) dan berlawanan arah. Hasil kali titiknya 2(−1) + 6(−3) = −20, bukan 0, jadi tidak tegak lurus.'}]},
+
+{name:'Kolom',topic:'Vektor Posisi dan Panjang',
+ goal:'Menentukan komponen vektor, panjang vektor, dan vektor satuan di bidang dan ruang.',
+ recall:'{AB} = ujung dikurangi pangkal. Panjang vektor = akar dari jumlah kuadrat komponen. Vektor satuan = vektor dibagi panjangnya.',
+ after:'Kolom-kolom berdiri tegak. Bu Sinta mengukur dengan waterpass, hasilnya lurus.',
+ pages:[
+ {t:'Vektor posisi dan komponen',h:'<p>Vektor posisi titik A(x, y, z) adalah vektor dari titik asal O ke A, yaitu {OA} = (x, y, z).</p><div class="rule">{AB} = {b} − {a} = (x_2 − x_1, y_2 − y_1, z_2 − z_1)</div><p>Aturan mudah: <b>ujung dikurangi pangkal</b>.</p><div class="ex"><b>Contoh</b> A(1, 2, 3) dan B(4, 0, 5)<br>{AB} = (4 − 1, 0 − 2, 5 − 3) = [3|−2|2]</div>'},
+ {t:'Panjang dan vektor satuan',h:'<div class="rule">|{a}| = √(a_1^2 + a_2^2 + a_3^2)</div><p>Jarak titik A ke titik B sama dengan |{AB}|.</p><p>Vektor satuan searah {a}:</p><div class="rule">vektor satuan = {a} / |{a}|</div><div class="ex"><b>Contoh</b> {a} = (2, −1, 2)<br>|{a}| = √(4 + 1 + 4) = 3<br>Vektor satuan = (2/3, −1/3, 2/3)</div>'}],
+ q:[
+ {p:'Diketahui titik A(2, −1, 4) dan B(5, 3, 1). Vektor {AB} adalah ...',o:['[3|4|−3]','[−3|−4|3]','[7|2|5]','[3|2|−3]','[3|4|3]'],e:'{AB} = B − A = (5 − 2, 3 − (−1), 1 − 4) = (3, 4, −3). Ingat: ujung dikurangi pangkal.'},
+ {p:'Panjang vektor {a} = 3{i} − 4{j} + 12{k} adalah ...',o:['13','19','5','12','11'],e:'|{a}| = √(3^2 + (−4)^2 + 12^2) = √(9 + 16 + 144) = √169 = 13.'},
+ {p:'Vektor satuan yang searah dengan {v} = (6, −8) adalah ...',o:['(3/5, −4/5)','(−3/5, 4/5)','(3/5, 4/5)','(4/5, −3/5)','(1/6, −1/8)'],e:'|{v}| = √(36 + 64) = 10. Vektor satuan = {v}/10 = (6/10, −8/10) = (3/5, −4/5).'},
+ {p:'Jarak titik P(1, 2) ke titik Q(4, 6) adalah ...',o:['5','7','25','√7','10'],e:'{PQ} = (4 − 1, 6 − 2) = (3, 4). Jarak = |{PQ}| = √(9 + 16) = √25 = 5.'}]},
+
+{name:'Balok',topic:'Operasi Vektor',
+ goal:'Melakukan penjumlahan, pengurangan, dan perkalian skalar vektor, serta menentukan kesejajaran vektor.',
+ recall:'Jumlah dan selisih dihitung per komponen. Aturan segitiga: {AB} + {BC} = {AC}. Sejajar berarti {a} = k{b}.',
+ after:'Balok-balok terpasang rapi. Crane berayun pelan dan Pak Bram mengacungkan jempol.',
+ pages:[
+ {t:'Penjumlahan dan pengurangan',h:'<p>Operasi dilakukan pada komponen yang seletak.</p><div class="rule">{a} + {b} = (a_1 + b_1, a_2 + b_2, a_3 + b_3)<br>{a} − {b} = (a_1 − b_1, a_2 − b_2, a_3 − b_3)</div><div class="ex"><b>Contoh</b> {a} = (2, 1), {b} = (−1, 3)<br>{a} + {b} = (1, 4)<br>{a} − {b} = (3, −2)</div><ul><li>Aturan segitiga: {AB} + {BC} = {AC}.</li><li>{a} + (−{a}) = {0} dan {a} + {0} = {a}.</li></ul>'},
+ {t:'Perkalian skalar dan kesejajaran',h:'<div class="rule">k{a} = (k a_1, k a_2, k a_3)</div><ul><li>k &gt; 0: searah dengan {a}. k &lt; 0: berlawanan arah.</li><li>Panjangnya |k| kali |{a}|. Jika k = 0 hasilnya vektor nol.</li></ul><p>{a} sejajar {b} jika {a} = k{b}, artinya komponen-komponennya sebanding.</p><div class="ex"><b>Contoh</b> (2, −4, 6) = 2(1, −2, 3), jadi kedua vektor sejajar.</div><div class="tip">Tiga titik A, B, C segaris jika {AB} sejajar {AC}.</div>'}],
+ q:[
+ {p:'Diketahui {a} = (3, −2, 1) dan {b} = (−1, 4, 2). Nilai 2{a} − {b} adalah ...',o:['[7|−8|0]','[5|0|4]','[7|−8|4]','[5|−8|0]','[7|0|0]'],e:'2{a} = (6, −4, 2). Lalu 2{a} − {b} = (6 − (−1), −4 − 4, 2 − 2) = (7, −8, 0).'},
+ {p:'Jika {AB} = (2, 1) dan {BC} = (3, −4), maka {AC} = ...',o:['(5, −3)','(−1, 5)','(1, −5)','(5, 3)','(6, −4)'],e:'Aturan segitiga: {AC} = {AB} + {BC} = (2 + 3, 1 + (−4)) = (5, −3).'},
+ {p:'Vektor {a} = (2, p, −3) sejajar dengan {b} = (−4, 6, q). Nilai p + q adalah ...',o:['3','−3','9','−9','0'],e:'Sejajar berarti {a} = k{b}. Dari 2 = −4k diperoleh k = −1/2. Maka p = (−1/2)(6) = −3, dan −3 = (−1/2)q sehingga q = 6. Jadi p + q = −3 + 6 = 3.'},
+ {p:'Titik A(1, 2), B(3, 6), dan C(5, p) terletak pada satu garis lurus. Nilai p adalah ...',o:['10','8','12','9','14'],e:'{AB} = (2, 4) dan {AC} = (4, p − 2). Segaris berarti {AC} sejajar {AB}: (4, p − 2) = 2(2, 4) = (4, 8). Jadi p − 2 = 8 dan p = 10.'}]},
+
+{name:'Rangka Baja',topic:'Perkalian Titik dan Sudut',
+ goal:'Menentukan hasil kali titik, sudut antara dua vektor, dan syarat dua vektor ortogonal.',
+ recall:'{a} · {b} = a_1b_1 + a_2b_2 + a_3b_3 = |{a}||{b}| cos θ. Tegak lurus jika hasil kali titik = 0.',
+ after:'Rangka baja terpasang dengan sudut yang tepat. Bu Sinta tersenyum puas.',
+ pages:[
+ {t:'Hasil kali titik',h:'<div class="rule">{a} · {b} = a_1b_1 + a_2b_2 + a_3b_3<br>{a} · {b} = |{a}||{b}| cos θ</div><p>Hasilnya berupa bilangan (skalar), bukan vektor.</p><ul><li>{a} · {a} = |{a}|^2</li><li>{a} · {b} = {b} · {a}</li><li>{a} · {b} = 0 jika dan hanya jika {a} dan {b} tegak lurus (ortogonal).</li></ul><div class="ex"><b>Contoh</b> {a} = (2, −1, 3), {b} = (1, 4, 0)<br>{a} · {b} = 2 − 4 + 0 = −2</div>'},
+ {t:'Sudut antara dua vektor',h:'<div class="rule">cos θ = ({a} · {b}) / (|{a}||{b}|)</div><ul><li>{a} · {b} &gt; 0: sudut lancip.</li><li>{a} · {b} = 0: sudut 90°.</li><li>{a} · {b} &lt; 0: sudut tumpul.</li></ul><div class="ex"><b>Contoh</b> {a} = (1, 0), {b} = (1, 1)<br>{a} · {b} = 1, |{a}| = 1, |{b}| = √2<br>cos θ = 1/√2, jadi θ = 45°</div>'}],
+ q:[
+ {p:'Hasil kali titik {a} = 3{i} − 2{j} + {k} dan {b} = {i} + 4{j} − 5{k} adalah ...',o:['−10','−6','10','0','6'],e:'{a} · {b} = 3(1) + (−2)(4) + 1(−5) = 3 − 8 − 5 = −10.'},
+ {p:'Vektor {a} = (p, 2, −1) tegak lurus dengan {b} = (3, 4, 5). Nilai p adalah ...',o:['−1','1','3','−3','0'],e:'Tegak lurus berarti {a} · {b} = 0: 3p + 8 − 5 = 0, jadi 3p = −3 dan p = −1.'},
+ {p:'Sudut antara {a} = (1, 1) dan {b} = (−1, 0) adalah ...',o:['135°','45°','90°','120°','150°'],e:'{a} · {b} = −1, |{a}| = √2, |{b}| = 1. Maka cos θ = −1/√2 = −(1/2)√2, sehingga θ = 135°.'},
+ {p:'Diketahui |{a}| = 3, |{b}| = 4, dan sudut antara keduanya 60°. Nilai {a} · {b} adalah ...',o:['6','12','6√3','7','0'],e:'{a} · {b} = |{a}||{b}| cos 60° = 3 × 4 × 1/2 = 6.'}]},
+
+{name:'Atap',topic:'Proyeksi dan Pembagian Ruas Garis',
+ goal:'Menentukan proyeksi vektor dan titik yang membagi ruas garis dengan perbandingan tertentu.',
+ recall:'Proyeksi skalar {a} pada {b} = ({a} · {b}) / |{b}|. Titik P dengan AP : PB = m : n memenuhi {p} = (n{a} + m{b}) / (m + n).',
+ after:'Atap terpasang di puncak. Seluruh gambar kerja sudah lengkap dan siap diserahkan.',
+ pages:[
+ {t:'Proyeksi vektor',h:'<p>Proyeksi vektor {a} pada vektor {b}:</p><div class="rule">proyeksi skalar = ({a} · {b}) / |{b}|<br>proyeksi vektor = (({a} · {b}) / |{b}|^2) {b}</div><div class="ex"><b>Contoh</b> {a} = (2, 3), {b} = (4, 0)<br>{a} · {b} = 8 dan |{b}| = 4<br>proyeksi skalar = 8/4 = 2<br>proyeksi vektor = (8/16)(4, 0) = (2, 0)</div><div class="tip">Proyeksi skalar bernilai negatif jika sudut antara kedua vektor tumpul.</div>'},
+ {t:'Pembagian ruas garis',h:'<p>Titik P pada ruas garis AB dengan perbandingan AP : PB = m : n (P di antara A dan B):</p><div class="rule">{p} = (n{a} + m{b}) / (m + n)</div><p>Jika P titik tengah, m = n = 1 sehingga {p} = ({a} + {b}) / 2.</p><div class="ex"><b>Contoh</b> A(1, 2), B(7, 8), AP : PB = 1 : 2<br>{p} = (2(1, 2) + 1(7, 8)) / 3 = (9, 12) / 3 = (3, 4)</div><div class="tip">Cek: P berada 1/3 dari jarak A ke B, jadi P = A + (1/3){AB} = (1, 2) + (2, 2) = (3, 4).</div>'}],
+ q:[
+ {p:'Proyeksi skalar ortogonal {a} = (3, 1, 1) pada {b} = (2, 2, 1) adalah ...',o:['3','9','1','√11','6'],e:'{a} · {b} = 6 + 2 + 1 = 9 dan |{b}| = √(4 + 4 + 1) = 3. Proyeksi skalar = 9/3 = 3.'},
+ {p:'Proyeksi vektor {a} = (7, 1) pada {b} = (3, 4) adalah ...',o:['(3, 4)','(3/5, 4/5)','(6, 8)','(21, 4)','(7, 1)'],e:'{a} · {b} = 21 + 4 = 25 dan |{b}|^2 = 25. Proyeksi vektor = (25/25){b} = (3, 4).'},
+ {p:'Titik P membagi ruas garis AB dengan AP : PB = 2 : 1. Jika A(2, −1) dan B(8, 5), koordinat P adalah ...',o:['(6, 3)','(4, 1)','(5, 2)','(7, 4)','(10, 9)'],e:'{p} = (1{a} + 2{b}) / 3 = ((2, −1) + (16, 10)) / 3 = (18, 9) / 3 = (6, 3).'},
+ {p:'Titik P membagi ruas garis AB di dalam dengan AP : PB = 3 : 2. Jika A(−2, 3, 1) dan B(8, −2, 6), koordinat P adalah ...',o:['(4, 0, 4)','(2, 1, 3)','(3, 1/2, 7/2)','(6, −1, 7)','(5, 0, 5)'],e:'{p} = (2{a} + 3{b}) / 5 = ((−4, 6, 2) + (24, −6, 18)) / 5 = (20, 0, 20) / 5 = (4, 0, 4).'}]}
+];
+
+var PROLOG=[
+{w:'Narator',t:'Kota Garis Lurus akan membangun gedung baru bernama Menara Arah. Gambar kerjanya dipercayakan kepada {nama}, arsitek muda dari Studio Vektor.'},
+{w:'Pak Bram (Mandor)',t:'Dengar, Arsitek. Tim kami membangun persis seperti gambarmu. Satu vektor meleset, satu kolom bisa miring!'},
+{w:'Bu Sinta (Teknisi Sipil)',t:'Kalau arah dan panjangnya tepat, gedungnya kokoh. Aku baru mau membangun kalau nilai gambar kerjamu minimal 75.'},
+{w:'Narator',t:'Selesaikan 5 tahap desain: pondasi, kolom, balok, rangka baja, dan atap. Jawaban benar memasang blok kuat. Jawaban salah memasang blok retak.'},
+{w:'Pak Bram (Mandor)',t:'Ingat, di bawah 75 aku tidak mau tanggung jawab kalau gedungnya roboh. Kerja yang teliti, {nama}!'}
+];
+var RATES=['Belum paham','Cukup paham','Paham'];
+
+/* ---------- state ---------- */
+var player='Aksa',cur='title';
+var G=newGame();
+function z4(){return[0,0,0,0]}
+function newGame(){return{cleared:0,best:[-1,-1,-1,-1,-1],slots:[z4(),z4(),z4(),z4(),z4()],read:[false,false,false,false,false],rate:[-1,-1,-1,-1,-1]}}
+function correctOf(i){return G.best[i]<0?0:G.best[i]}
+function score(){var t=0;for(var i=0;i<NS;i++)t+=correctOf(i);return t*PTS}
+var M={s:0,p:0};
+var B={s:0,qi:0,correct:0,order:[],lock:false,active:false,cur:z4(),drop:null,parts:[],shake:0,hero:{dx:0,dy:0},pieces:null,flag:0};
+var SM={drop:null,parts:[],shake:0,pieces:null,flag:0};
+var EN=newEN();
+function newEN(){return{slots:[z4(),z4(),z4(),z4(),z4()],drop:null,parts:[],shake:0,pieces:null,flag:0,cheer:false,angry:false,rumble:false,pass:false,t0:0}}
+
+/* ---------- navigation ---------- */
+var PH={tujuan:0,materi:1,quiz:2,refleksi:3};
+function go(id){
+  cur=id;
+  document.querySelectorAll('.screen').forEach(function(s){s.hidden=s.id!=='s-'+id});
+  var st=$('#stepper');
+  if(id in PH){
+    st.hidden=false;
+    [].forEach.call(st.children,function(sp,i){sp.className=i===PH[id]?'on':(i<PH[id]?'done':'')});
+  }else st.hidden=true;
+  $('#bBack').hidden=!(id==='materi'||id==='quiz'||id==='refleksi');
+  window.scrollTo(0,0);
+  if(id==='map')renderMap();
+}
+$('#bBack').onclick=function(){beep(300,.06);go('map')};
+$('#bSfx').onclick=function(){sfx=!sfx;this.textContent=sfx?'SFX ON':'SFX OFF';this.setAttribute('aria-pressed',String(sfx));beep(520,.06)};
+
+/* ---------- dialog ---------- */
+function Dialog(box,whoEl,textEl){
+  var d={lines:[],i:0,full:'',done:true,timer:null,cb:null};
+  function show(){
+    var L=d.lines[d.i];whoEl.textContent=L.w.split('{nama}').join(player);
+    d.full=L.t.split('{nama}').join(player);textEl.textContent='';d.done=false;box.classList.remove('done');clearInterval(d.timer);
+    if(RM){textEl.textContent=d.full;d.done=true;box.classList.add('done');return}
+    var n=0;d.timer=setInterval(function(){n++;textEl.textContent=d.full.slice(0,n);if(n%3===0)beep(L.w.indexOf('Bram')>=0?190:420,.02,'square',.015);
+      if(n>=d.full.length){clearInterval(d.timer);d.done=true;box.classList.add('done')}},24);
+  }
+  function adv(){
+    if(!d.done){clearInterval(d.timer);textEl.textContent=d.full;d.done=true;box.classList.add('done');return}
+    d.i++;if(d.i>=d.lines.length){d.cb&&d.cb();return}
+    beep(380,.04);show();
+  }
+  box.addEventListener('click',adv);
+  box.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();adv()}});
+  d.start=function(lines,cb){d.lines=lines;d.i=0;d.cb=cb;show();try{box.focus({preventScroll:true})}catch(e){}};
+  return d;
+}
+var dP=Dialog($('#dlg'),$('#dWho'),$('#dText'));
+var dE=Dialog($('#eDlg'),$('#eWho'),$('#eText'));
+
+/* ---------- title / prolog / tujuan ---------- */
+$('#bStart').onclick=function(){
+  player=($('#nama').value||'').trim()||'Aksa';beep(520,.08);beep(780,.1);
+  go('prolog');dP.start(PROLOG,function(){renderGoals();go('tujuan')});
+};
+function renderGoals(){$('#goalList').innerHTML=STAGES.map(function(F,i){return '<li><b>'+(i+1)+'</b><span>'+F.goal+'</span></li>'}).join('')}
+$('#bToMap').onclick=function(){beep(520,.08);go('map')};
+$('#bGoals').onclick=function(){renderGoals();go('tujuan')};
+
+/* ---------- map ---------- */
+function slotBar(i){
+  return '<div class="slotbar" aria-hidden="true">'+G.slots[i].map(function(s){return '<i class="'+(s===1?'g':(s===2?'w':''))+'"></i>'}).join('')+'</div>';
+}
+function renderMap(){
+  var sc=score();
+  $('#mapScore').textContent=sc+' / 100';
+  var f=$('#sbarFill');f.style.width=sc+'%';f.className=sc>=PASS?'':'low';
+  $('#stages').innerHTML=STAGES.map(function(F,i){return{F:F,i:i}}).reverse().map(function(o){
+    var F=o.F,i=o.i,done=G.best[i]>=0&&i<G.cleared,open=i<=G.cleared,cls=done?'done':(i===G.cleared?'next':'locked');
+    var readFirst=!G.read[i];
+    var acts=open?'<div class="acts"><button class="btn sm'+(readFirst?'':' alt')+'" data-a="m" data-i="'+i+'">GULUNGAN</button><button class="btn sm'+(readFirst?' alt':'')+'" data-a="b" data-i="'+i+'">'+(done?'ULANGI':'MULAI DESAIN')+'</button></div>':'<div class="acts lk">Terkunci. Selesaikan tahap di bawahnya dulu.</div>';
+    return '<div class="stage px '+cls+'"><div class="num">'+(i+1)+'</div><div><div class="fn">'+F.name.toUpperCase()+'</div><div class="fe">'+F.topic+(done?' - benar '+G.best[i]+'/4':'')+'</div></div>'+(done?slotBar(i):'<span></span>')+acts+'</div>';
+  }).join('');
+  var all=G.cleared>=NS;
+  $('#bToRef').disabled=!all;$('#mapHint').hidden=all;
+}
+$('#stages').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;var i=+b.dataset.i;beep(480,.06);
+  if(b.dataset.a==='m')openMateri(i);else startQuiz(i);
+});
+$('#bToRef').onclick=function(){beep(520,.08);renderRefleksi();go('refleksi')};
+
+/* ---------- materi ---------- */
+function openMateri(i){M={s:i,p:0};renderMateri();go('materi')}
+function renderMateri(){
+  var F=STAGES[M.s],P=F.pages[M.p];
+  $('#mTitle').textContent='TAHAP '+(M.s+1)+' - '+F.name.toUpperCase();
+  $('#mGoal').textContent=F.goal;
+  $('#pTitle').textContent=P.t;
+  $('#pBody').innerHTML=fmt(P.h);
+  $('#pDots').innerHTML=F.pages.map(function(_,i){return '<i class="'+(i===M.p?'on':'')+'"></i>'}).join('');
+  $('#mPrev').disabled=M.p===0;
+  var last=M.p===F.pages.length-1;
+  $('#mNext').textContent=last?'MULAI LATIHAN >':'LANJUT >';
+  if(last)G.read[M.s]=true;
+}
+$('#mPrev').onclick=function(){if(M.p>0){M.p--;beep(360,.05);renderMateri();window.scrollTo(0,0)}};
+$('#mNext').onclick=function(){
+  var F=STAGES[M.s];beep(480,.06);
+  if(M.p<F.pages.length-1){M.p++;renderMateri();window.scrollTo(0,0)}else startQuiz(M.s);
+};
+
+/* ---------- quiz ---------- */
+function setSlotBar(){$('#slotBar').innerHTML=B.cur.map(function(s){return '<i class="'+(s===1?'g':(s===2?'w':''))+'"></i>'}).join('')}
+function livePts(){
+  var t=0;for(var i=0;i<NS;i++){if(i!==B.s)t+=correctOf(i)}
+  return (t+B.correct)*PTS;
+}
+function startQuiz(si){
+  B.s=si;B.qi=0;B.correct=0;B.cur=z4();B.lock=false;B.active=false;B.drop=null;B.parts=[];B.shake=0;B.hero={dx:0,dy:0};
+  $('#qStage').textContent='TAHAP '+(si+1)+' - '+STAGES[si].name.toUpperCase();
+  $('#qPts').textContent=livePts();setSlotBar();
+  $('#rPanel').hidden=true;$('#qPanel').hidden=false;
+  go('quiz');renderQ();
+}
+function renderQ(){
+  var F=STAGES[B.s],q=F.q[B.qi],L='ABCDE';
+  B.order=shuffle([0,1,2,3,4]);B.lock=false;B.active=true;
+  $('#qNum').textContent='SOAL '+(B.qi+1)+' / '+NK;
+  $('#qText').innerHTML=fmt(q.p);
+  var box=$('#qOpts');box.innerHTML='';
+  B.order.forEach(function(oi,i){
+    var b=document.createElement('button');b.className='opt';b.type='button';
+    b.innerHTML='<span class="ltr">'+L[i]+'</span><span class="otx">'+fmt(q.o[oi])+'</span>';
+    b.onclick=function(){pick(i)};box.appendChild(b);
+  });
+  $('#fb').hidden=true;$('#bNext').hidden=true;
+}
+function burst(arr,x,y,col,n,z){for(var i=0;i<n;i++)arr.push({x:x,y:y,vx:(Math.random()-.5)*3.2,vy:-Math.random()*2.6-.4,l:22+Math.random()*14,c:col,z:z||2})}
+async function dropBlock(S,s,k,st,step,delay){
+  var tx=bx(k),ty=by(s);
+  S.drop={x:tx,y:18,st:st,s:s};
+  beep(220,.05,'triangle',.03);
+  while(S.drop.y<ty){S.drop.y=Math.min(ty,S.drop.y+step);await sleep(delay)}
+  S.drop=null;S.setSlot(s,k,st);
+  burst(S.parts,tx+8,ty+8,st===2?'#ff6b6b':'#ffd43b',st===2?16:10);
+  S.shake=5;
+  if(st===2)beep(140,.2,'sawtooth',.05,-60);else{beep(520,.05);beep(780,.07)}
+}
+B.setSlot=function(s,k,st){B.cur[k]=st};
+EN.setSlot=function(s,k,st){EN.slots[s][k]=st};
+async function pick(i){
+  if(B.lock||!B.active)return;
+  B.lock=true;
+  var F=STAGES[B.s],q=F.q[B.qi],ok=B.order[i]===0;
+  [].forEach.call($('#qOpts').children,function(b,k){b.disabled=true;if(B.order[k]===0)b.classList.add('ok');else if(k===i)b.classList.add('no');else b.classList.add('dim')});
+  if(ok){B.correct++;$('#qPts').textContent=livePts();B.hero.dy=-4}else{B.hero.dx=-2}
+  await dropBlock(B,B.s,B.qi,ok?1:2,5,24);
+  B.hero.dy=0;B.hero.dx=0;setSlotBar();
+  var fb=$('#fb');
+  fb.innerHTML='<b class="t '+(ok?'ok':'no')+'">'+(ok?'BENAR! BLOK KUAT TERPASANG':'BELUM TEPAT. BLOK RETAK TERPASANG')+'</b>'+fmt(q.e);
+  fb.hidden=false;
+  var last=B.qi===NK-1,nb=$('#bNext');
+  nb.textContent=last?'SELESAIKAN TAHAP':'SOAL BERIKUTNYA';nb.hidden=false;
+  B.active=false;
+  try{nb.focus({preventScroll:true})}catch(e){}
+}
+$('#bNext').onclick=function(){
+  beep(480,.06);
+  if(B.qi===NK-1)return finishStage();
+  B.qi++;renderQ();
+};
+document.addEventListener('keydown',function(e){
+  if(cur!=='quiz'||B.lock||!B.active||e.ctrlKey||e.metaKey||e.altKey)return;
+  var k='abcde'.indexOf((e.key||'').toLowerCase());if(k>=0&&e.key.length===1)pick(k);
+});
+function finishStage(){
+  var si=B.s,F=STAGES[si],n=B.correct;
+  if(n>=correctOf(si)||G.best[si]<0){G.best[si]=Math.max(n,G.best[si]);G.slots[si]=B.cur.slice()}
+  G.cleared=Math.max(G.cleared,si+1);
+  var finalStage=G.cleared>=NS;
+  var weakN=G.slots[si].filter(function(s){return s===2}).length;
+  var rp=$('#rPanel');
+  rp.innerHTML='<h2>TAHAP '+(si+1)+' SELESAI!</h2><div class="big">'+n+' / '+NK+' BENAR</div>'+slotBar(si).replace('class="slotbar"','class="slotbar" style="justify-content:center;margin-bottom:14px"')+
+    '<p>'+F.after+'</p>'+
+    '<p style="color:var(--muted);font-size:15px">'+(weakN?weakN+' blok masih retak. Ulangi tahap ini untuk memperbaikinya, nilai terbaik yang dipakai. ':'Semua blok kuat. ')+'Nilai sementara: '+score()+' / 100 (target 75).</p>'+
+    '<div class="row"><button class="btn" id="rMap">KE DENAH PROYEK</button><button class="btn alt" id="rAgain">ULANGI TAHAP</button></div>';
+  $('#qPanel').hidden=true;rp.hidden=false;
+  beep(523,.1);beep(659,.1);beep(784,.2);
+  $('#rMap').onclick=function(){beep(480,.06);go('map')};
+  $('#rAgain').onclick=function(){startQuiz(si)};
+  try{$('#rMap').focus({preventScroll:true})}catch(e){}
+  if(finalStage&&si===NS-1){}
+  rp.scrollIntoView({block:'nearest'});
+}
+
+/* ---------- refleksi ---------- */
+function renderRefleksi(){
+  $('#rfRows').innerHTML=STAGES.map(function(F,i){
+    return '<div class="rrow"><div class="rt"><b>TAHAP '+(i+1)+'</b> '+F.name+' - '+F.topic+'<div class="rg">'+F.goal+'</div><div class="slotbar">'+G.slots[i].map(function(s){return '<i class="'+(s===1?'g':(s===2?'w':''))+'"></i>'}).join('')+'</div></div><div class="seg" data-i="'+i+'" role="group" aria-label="Pemahaman tahap '+(i+1)+'">'+
+      RATES.map(function(r,k){return '<button type="button" data-k="'+k+'" aria-pressed="'+(G.rate[i]===k)+'">'+r+'</button>'}).join('')+'</div></div>';
+  }).join('');
+  updateRf();
+}
+$('#rfRows').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  var i=+b.parentNode.dataset.i;G.rate[i]=+b.dataset.k;beep(440+G.rate[i]*120,.06);
+  [].forEach.call(b.parentNode.children,function(x){x.setAttribute('aria-pressed',String(x===b))});
+  updateRf();
+});
+function weak(){var w=[];for(var i=0;i<NS;i++){if(correctOf(i)<=2||G.rate[i]===0)w.push(i)}return w}
+function updateRf(){
+  var all=G.rate.every(function(r){return r>=0});
+  $('#bSubmit').disabled=!all;$('#rfHint').hidden=all;
+  var w=all?weak():[];
+  $('#rfSaran').innerHTML=w.length?'<div class="saran"><b>Saran:</b> perkuat '+w.map(function(i){return 'tahap '+(i+1)+' ('+STAGES[i].name+')'}).join(', ')+'. Kamu masih bisa mengulangnya dari denah sebelum menyerahkan gambar kerja.</div>':'';
+}
+$('#bCopy').onclick=function(){
+  var t='Refleksi Arsitek Vektor\nNama: '+player+'\nNilai: '+score()+' / 100\n\n';
+  STAGES.forEach(function(F,i){t+='Tahap '+(i+1)+' ('+F.name+', '+F.topic+'): benar '+correctOf(i)+'/4, pemahaman: '+(G.rate[i]>=0?RATES[G.rate[i]]:'belum diisi')+'\n'});
+  t+='\nBagian paling sulit: '+($('#rf1').value||'-')+'\nCara yang membantu: '+($('#rf2').value||'-')+'\nRencana belajar: '+($('#rf3').value||'-')+'\n';
+  var out=$('#copyOut'),btn=this;
+  function fallback(){out.value=t;out.hidden=false;out.focus();out.select();btn.textContent='TEKS DIPILIH, SALIN MANUAL'}
+  try{navigator.clipboard.writeText(t).then(function(){btn.textContent='TERSALIN!';setTimeout(function(){btn.textContent='SALIN RINGKASAN'},1800)},fallback)}catch(e){fallback()}
+};
+$('#bSubmit').onclick=function(){beep(520,.1);beep(780,.14);showEnding()};
+
+/* ---------- ending ---------- */
+function showEnding(){
+  var sc=score(),pass=sc>=PASS;
+  EN=newEN();EN.setSlot=function(s,k,st){EN.slots[s][k]=st};EN.pass=pass;
+  $('#ePanel').hidden=true;$('#eDlg').hidden=false;go('ending');
+  var intro=[{w:'Narator',t:'Gambar kerja diserahkan ke Bu Sinta. Teknisi sipil mulai membangun Menara Arah persis seperti desain {nama}. Pak Bram mengawasi dari bawah.'}];
+  var verdict=pass?[
+    {w:'Narator',t:'Blok demi blok terpasang rapi. Menara Arah berdiri tegak dan kokoh, tidak miring sedikit pun!'},
+    {w:'Pak Bram (Mandor)',t:'Luar biasa, {nama}! Semua titik pas dan semua arah lurus. Inilah gambar kerja yang kuinginkan!'},
+    {w:'Bu Sinta (Teknisi Sipil)',t:'Strukturnya kokoh. Hitunganmu tepat, jadi membangunnya pun tenang. Terima kasih, Arsitek!'}
+  ]:[
+    {w:'Narator',t:'Tiba-tiba terdengar retakan keras. Blok-blok dari hitungan yang keliru tidak sanggup menahan beban, dan Menara Arah runtuh!'},
+    {w:'Pak Bram (Mandor)',t:'{nama}!! Lihat itu! Gedungnya roboh! Siapa yang menghitung vektor ini sampai meleset?!'},
+    {w:'Bu Sinta (Teknisi Sipil)',t:'Beberapa titik di gambar kerjanya meleset, jadi bebannya tidak tersalur dengan benar. Kita harus mengulang dari pondasi.'},
+    {w:'Pak Bram (Mandor)',t:'Pelajari lagi vektornya, lalu gambar ulang! Kali ini teliti, dan nilainya harus 75 ke atas!'}
+  ];
+  dE.start(intro,function(){
+    $('#eDlg').hidden=true;
+    runBuild(pass).then(function(){$('#eDlg').hidden=false;dE.start(verdict,renderEndPanel)});
+  });
+}
+async function runBuild(pass){
+  for(var s=0;s<NS;s++)for(var k=0;k<NK;k++){
+    var st=G.slots[s][k];if(pass&&st===2)st=3;
+    await dropBlock(EN,s,k,st,13,20);
+  }
+  await sleep(500);
+  if(pass){
+    EN.cheer=true;beep(523,.1);beep(659,.1);beep(784,.1);beep(1047,.25);
+    for(var i=1;i<=20;i++){EN.flag=i/20;await sleep(50)}
+    await sleep(1500);
+  }else{
+    EN.rumble=true;
+    for(i=0;i<5;i++){beep(70+i*8,.25,'sawtooth',.05);await sleep(260)}
+    EN.rumble=false;startCollapse();
+    EN.angry=true;beep(90,.6,'sawtooth',.06,-50);
+    await sleep(2600);
+  }
+}
+function startCollapse(){
+  var arr=[];
+  for(var s=0;s<NS;s++)for(var k=0;k<NK;k++){
+    var st=EN.slots[s][k];if(!st)continue;
+    arr.push({s:s,st:st,x:bx(k),y:by(s),vx:(Math.random()-.5)*2.4+(k-1.5)*.6,vy:-Math.random()*1.4,r:0,vr:(Math.random()-.5)*.3});
+  }
+  EN.pieces=arr;
+  for(var i=0;i<46;i++)EN.parts.push({x:BX+Math.random()*64,y:GY-Math.random()*20,vx:(Math.random()-.5)*2.6,vy:-Math.random()*1.4,l:50+Math.random()*30,c:Math.random()<.5?'#ced4da':'#adb5bd',z:3,g:-.01});
+}
+function renderEndPanel(){
+  var sc=score(),pass=sc>=PASS,w=weak();
+  var rows=STAGES.map(function(F,i){return '<tr><td>'+(i+1)+'. '+F.name+'</td><td>'+correctOf(i)+' / 4</td></tr>'}).join('');
+  var p=$('#ePanel');
+  p.innerHTML='<div class="etitle"><small>'+(pass?'ENDING: GEDUNG BERDIRI KOKOH':'ENDING: GEDUNG RUNTUH')+'</small><h2>NILAI '+sc+' / 100</h2></div>'+
+    '<div class="verdict '+(pass?'win':'lose')+'">'+(pass?'LULUS. NILAI 75 ATAU LEBIH':'BELUM LULUS. NILAI DI BAWAH 75')+'</div>'+
+    '<table class="sumtbl">'+rows+'<tr><td><b>Total benar</b></td><td><b>'+(sc/PTS)+' / 20</b></td></tr></table>'+
+    (pass?(w.length?'<div class="saran"><b>Saran:</b> perkuat tahap '+w.map(function(i){return i+1}).join(', ')+' agar desainmu makin sempurna.</div>':'<p>Semua tahap kamu kuasai dengan baik. Pak Bram ingin kamu merancang gedung berikutnya.</p>'):
+      '<div class="saran"><b>Saran:</b> ulangi '+(w.length?'tahap '+w.map(function(i){return i+1}).join(', '):'tahap yang masih ada blok retak')+' dari denah, lalu serahkan gambar kerja lagi.</div>')+
+    '<div class="row"><button class="btn alt" id="eMap">KE DENAH PROYEK</button><button class="btn" id="eNew">MAIN DARI AWAL</button></div>';
+  p.hidden=false;
+  $('#eMap').onclick=function(){go('map')};
+  $('#eNew').onclick=function(){G=newGame();['rf1','rf2','rf3'].forEach(function(id){$('#'+id).value=''});$('#copyOut').hidden=true;go('title')};
+  p.scrollIntoView({block:'nearest'});
+}
+
+/* ---------- drawing ---------- */
+var ctxs={title:$('#cTitle').getContext('2d'),prolog:$('#cProlog').getContext('2d'),map:$('#cMap').getContext('2d'),quiz:$('#cQuiz').getContext('2d'),ending:$('#cEnd').getContext('2d')};
+Object.keys(ctxs).forEach(function(k){ctxs[k].imageSmoothingEnabled=false});
+var SKY={day:['#74c0fc','#8cccff','#a5d8ff','#c5e5ff'],gray:['#6f7787','#868d9c','#9ba1af','#b3b8c4'],warm:['#6fb3ff','#9cd0ff','#ffe8a3','#ffd6a5']};
+
+function craneDraw(c,hx,hy){
+  c.fillStyle='#f59f00';c.fillRect(146,14,4,78);
+  c.fillStyle='#ffd43b';for(var y=18;y<92;y+=6){c.fillRect(146,y,4,1);c.fillRect(147,y+2,2,1)}
+  c.fillStyle='#f59f00';c.fillRect(66,12,88,3);c.fillStyle='#ffd43b';c.fillRect(66,10,84,2);
+  c.fillStyle='#f59f00';c.fillRect(150,13,10,7);c.fillStyle='#364fc7';c.fillRect(142,16,6,5);
+  if(hx!=null){c.fillStyle='#212529';c.fillRect(hx,15,1,hy-15);c.fillRect(hx-1,hy,3,2)}
+}
+function updateParts(c,arr){
+  for(var i=arr.length-1;i>=0;i--){
+    var p=arr[i];p.x+=p.vx;p.y+=p.vy;p.vy+=(p.g!==undefined?p.g:.14);p.l--;
+    if(p.l<=0){arr.splice(i,1);continue}
+    c.globalAlpha=Math.min(1,p.l/10);c.fillStyle=p.c;c.fillRect(Math.round(p.x),Math.round(p.y),p.z||2,p.z||2);
+  }
+  c.globalAlpha=1;
+}
+function drawSite(c,t,get,S,o){
+  var W=192,i,x,y,sk=SKY[o.sky||'day'];
+  for(i=0;i<4;i++){c.fillStyle=sk[i];c.fillRect(0,i*24,W,24)}
+  if(o.sky!=='gray'){disc(c,o.sky==='warm'?150:30,o.sky==='warm'?34:22,o.sky==='warm'?12:8,'#ffe066')}
+  c.fillStyle=o.sky==='gray'?'#7a8090':'#ffffff';
+  for(i=0;i<3;i++){var cx=((t/90+i*80)%240)-40,cy=14+i*13;c.fillRect(cx,cy,26,5);c.fillRect(cx+5,cy-3,14,4);c.fillRect(cx+18,cy+2,12,3)}
+  var far=o.sky==='gray'?'#8a8f9c':'#8fa8cf',near=o.sky==='gray'?'#757a88':'#6f86b3';
+  for(x=0;x<W;x+=11){var h=16+((x*7)%5)*5;c.fillStyle=far;c.fillRect(x,GY-10-h,9,h+10)}
+  for(x=5;x<W;x+=17){var h2=10+((x*3)%4)*5;c.fillStyle=near;c.fillRect(x,GY-4-h2,12,h2+4);c.fillStyle='rgba(255,255,255,.25)';c.fillRect(x+3,GY-h2,2,2);c.fillRect(x+7,GY-h2+4,2,2)}
+  c.fillStyle='#8d6e4c';c.fillRect(0,GY,W,16);c.fillStyle='#6f553a';c.fillRect(0,GY,W,2);
+  c.fillStyle='#7a6040';for(x=4;x<W;x+=14)c.fillRect(x,GY+6+(x%3)*3,5,1);
+  if(o.deco)o.deco(c,t);
+  // cones
+  [[66,0],[142,0]].forEach(function(q){c.fillStyle='#ff6b00';c.fillRect(q[0],GY-6,4,6);c.fillRect(q[0]-1,GY-1,6,1);c.fillStyle='#fff';c.fillRect(q[0]+1,GY-4,2,1)});
+  var sh=0;if(S.shake>0){sh=Math.round(Math.sin(t/18+S.shake)*S.shake*.35);S.shake=Math.max(0,S.shake-.25)}
+  if(o.rumble)sh=Math.round(Math.sin(t/25)*2);
+  c.save();c.translate(sh,0);
+  if(o.scaffold){c.globalAlpha=.55;c.fillStyle='#ced4da';c.fillRect(BX-3,GY-52,1,52);c.fillRect(BX+65,GY-52,1,52);for(y=GY-10;y>GY-52;y-=10){c.fillRect(BX-3,y,3,1);c.fillRect(BX+64,y,3,1)}c.globalAlpha=1}
+  for(var s=0;s<NS;s++)for(var k=0;k<NK;k++){
+    var st=get(s,k);
+    if(st&&!S.pieces){drawBlock(c,s,bx(k)+(st===2?(k%2?1:-1):0),by(s),st)}
+    else if(!st&&o.ghost&&!S.pieces){c.globalAlpha=.4;c.fillStyle='#e7f5ff';var gx=bx(k),gy=by(s);for(i=0;i<16;i+=2){c.fillRect(gx+i,gy,1,1);c.fillRect(gx+i,gy+9,1,1)}for(i=0;i<10;i+=2){c.fillRect(gx,gy+i,1,1);c.fillRect(gx+15,gy+i,1,1)}c.globalAlpha=1}
+  }
+  if(S.pieces){
+    S.pieces.forEach(function(p){
+      p.vy+=.28;p.y+=p.vy;p.x+=p.vx;p.r+=p.vr;
+      if(p.y>GY-10){p.y=GY-10;p.vy=-p.vy*.3;p.vx*=.7;p.vr*=.6;if(Math.abs(p.vy)<.5)p.vy=0}
+      c.save();c.translate(Math.round(p.x+8),Math.round(p.y+5));c.rotate(p.r);drawBlock(c,p.s,-8,-5,p.st);c.restore();
+    });
+  }
+  if(S.flag>0){
+    var ph=Math.round(22*S.flag),top=by(NS-1)-ph;
+    c.fillStyle='#dee2e6';c.fillRect(BX+31,top,1,ph);
+    for(i=0;i<9;i++){c.fillStyle=i%2?'#ff6b6b':'#fa5252';c.fillRect(BX+32+i,top+Math.round(Math.sin(t/140+i/2)),1,6)}
+  }
+  craneDraw(c,S.drop?S.drop.x+8:null,S.drop?S.drop.y-2:0);
+  if(S.drop)drawBlock(c,S.drop.s,S.drop.x,S.drop.y,S.drop.st);
+  c.restore();
+  if(o.chars)o.chars.forEach(function(ch){
+    var R=SPR[ch.sp].r.length*2,px=ch.x+(ch.dx||0),py=GY-R+(ch.dy||0);
+    c.fillStyle='rgba(0,0,0,.3)';c.fillRect(Math.round(ch.x+2),GY,20,2);
+    spr(c,SPR[ch.sp],px,py,2,null);
+    if(ch.sweat){c.fillStyle='#66d9e8';c.fillRect(Math.round(px+22),Math.round(py+6+Math.sin(t/200)*2),2,3)}
+  });
+  updateParts(c,S.parts);
+}
+function drawDesk(c,t){
+  c.fillStyle='#5c3b1e';c.fillRect(38,78,3,14);c.fillRect(58,78,3,14);
+  c.fillStyle='#8a5a2b';c.fillRect(34,74,32,4);
+  c.fillStyle='#1c7ed6';c.fillRect(36,58,28,16);c.fillStyle='#74c0fc';c.fillRect(36,58,28,1);c.fillRect(36,58,1,16);
+  c.fillStyle='rgba(255,255,255,.22)';for(var x=40;x<64;x+=4)c.fillRect(x,58,1,16);for(var y=62;y<74;y+=4)c.fillRect(36,y,28,1);
+  var L=8+(RM?6:Math.floor((t/140)%14));
+  c.fillStyle='#ffffff';c.fillRect(40,70,L,1);c.fillRect(40+L-2,69,1,3);c.fillRect(40+L-1,68+1,1,1);c.fillRect(40+L-1,71,1,1);c.fillRect(40+L,70,1,1);
+}
+function frame(ts){
+  var t=RM?0:ts;
+  if(cur==='title')drawSite(ctxs.title,t,function(){return 0},SM,{sky:'day',ghost:true,chars:[{sp:'arch',x:20}]});
+  else if(cur==='prolog')drawSite(ctxs.prolog,t,function(){return 0},SM,{sky:'day',ghost:true,chars:[{sp:'arch',x:8},{sp:'tekH',x:36},{sp:'mandorH',x:158}]});
+  else if(cur==='map')drawSite(ctxs.map,t,function(s,k){return G.slots[s][k]},SM,{sky:'day',ghost:true,scaffold:true,chars:[{sp:'arch',x:20,dy:(Math.sin(t/380)>0?0:1)}]});
+  else if(cur==='quiz')drawSite(ctxs.quiz,t,function(s,k){return s===B.s?B.cur[k]:G.slots[s][k]},B,{sky:'day',ghost:true,scaffold:true,deco:drawDesk,chars:[{sp:'arch',x:8+B.hero.dx,dy:B.hero.dy+(Math.sin(t/380)>0?0:1)}]});
+  else if(cur==='ending')drawEnding(ctxs.ending,t);
+  requestAnimationFrame(frame);
+}
+function drawEnding(c,t){
+  var pass=EN.pass,jump=function(ph){return EN.cheer?-Math.round(Math.abs(Math.sin(t/160+ph))*5):0};
+  var collapsed=!!EN.pieces;
+  var chars=[
+    {sp:'arch',x:8,dy:jump(0),sweat:collapsed},
+    {sp:collapsed?'tekS':'tekH',x:36,dy:jump(1.5)},
+    {sp:EN.angry?'mandorA':'mandorH',x:158,dy:jump(3),dx:EN.angry?Math.round(Math.sin(t/40)*1.5):0}
+  ];
+  if(EN.cheer){for(var i=0;i<2;i++)EN.parts.push({x:Math.random()*192,y:-2,vx:(Math.random()-.5)*.6,vy:.3+Math.random()*.7,l:150,c:['#ff6b6b','#ffd43b','#74c0fc','#5be37d','#ffffff'][Math.floor(Math.random()*5)],z:2,g:.005})}
+  if(EN.angry&&(Math.floor(t/90)%2===0))EN.parts.push({x:166+Math.random()*6,y:60,vx:(Math.random()-.5)*.5,vy:-.7,l:28,c:'#ffffff',z:3,g:-.01});
+  drawSite(c,t,function(s,k){return EN.slots[s][k]},EN,{sky:collapsed?'gray':(pass?'warm':'day'),scaffold:!EN.cheer&&!collapsed,rumble:EN.rumble,chars:chars});
+  if(EN.angry){c.fillStyle='#ffffff';c.fillRect(120,40,26,16);c.fillRect(146,50,3,3);c.fillStyle='#ff3b3b';c.fillRect(131,43,3,7);c.fillRect(131,52,3,3);c.fillRect(137,43,3,7);c.fillRect(137,52,3,3)}
+}
+requestAnimationFrame(frame);
+renderGoals();
+go('title');
+})();
+</script>
+
+</body></html>
